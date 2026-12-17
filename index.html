@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPM 27-28 · HGR Reynosa · Réplica interna de consulta</title>
+<style>
+  :root{
+    --vino:#6b1d33; --vino-claro:#f6eef1; --borde:#e4dade; --texto:#2a2326; --suave:#6e6468;
+    --fondo:#faf8f6; --ok:#1f7a4d; --ok-f:#e7f4ed; --alerta:#9a5b00; --alerta-f:#fdf3e2;
+    --ext:#b3261e; --ext-f:#fbeaea; --alta:#a25a00; --alta-f:#fdf1e0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:var(--fondo);font-size:14px}
+  header{background:#fff;border-bottom:3px solid var(--vino);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;color:var(--vino)}
+  header .sub{color:var(--suave);font-size:12px}
+  .aviso{background:var(--alerta-f);color:var(--alerta);font-size:12px;padding:6px 20px;border-bottom:1px solid var(--borde)}
+  .sesion{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
+  .rol{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+  .rol.dir{background:var(--ok-f);color:var(--ok)} .rol.lec{background:#eee;color:#555}
+  nav{display:flex;gap:4px;padding:10px 20px 0;flex-wrap:wrap}
+  nav button{border:1px solid var(--borde);border-bottom:none;background:#fff;padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px;color:var(--suave)}
+  nav button.activo{color:var(--vino);font-weight:600;background:var(--vino-claro)}
+  main{padding:0 20px 30px}
+  .panel{background:#fff;border:1px solid var(--borde);border-radius:0 8px 8px 8px;padding:16px}
+  .kpis{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:var(--suave)}
+  .kpis b{color:var(--texto);font-size:15px}
+  .filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:end}
+  .filtros label{font-size:11px;color:var(--suave);display:flex;flex-direction:column;gap:3px}
+  select,input,textarea{font:inherit;border:1px solid var(--borde);border-radius:6px;padding:6px 8px;background:#fff}
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--vino-claro);color:var(--texto);text-align:left;font-size:12px;padding:8px;border-bottom:1px solid var(--borde);position:sticky;top:0}
+  td{padding:8px;border-bottom:1px solid var(--borde);vertical-align:top}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .clave{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--suave)}
+  .desc{font-size:12px;color:var(--suave);max-width:560px}
+  .chip{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;border:1px solid}
+  .c-Extrema{color:var(--ext);background:var(--ext-f);border-color:#f0c4c1}
+  .c-Alta{color:var(--alta);background:var(--alta-f);border-color:#f1d3a8}
+  .c-otro{color:#555;background:#f2f2f2;border-color:#ddd}
+  .modif{color:var(--vino);font-size:11px;font-weight:600}
+  .tachado{text-decoration:line-through;color:var(--suave);font-size:11px;display:block}
+  button.btn{border:1px solid var(--vino);background:#fff;color:var(--vino);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+  button.btn.prim{background:var(--vino);color:#fff}
+  button.btn:disabled{opacity:.45;cursor:not-allowed}
+  .pag{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12px;color:var(--suave)}
+  .vacio{padding:30px;text-align:center;color:var(--suave)}
+  dialog{border:1px solid var(--borde);border-radius:10px;max-width:760px;width:95%;padding:0}
+  dialog::backdrop{background:rgba(0,0,0,.35)}
+  .dlg-h{padding:14px 18px;border-bottom:1px solid var(--borde);display:flex;justify-content:space-between;gap:10px}
+  .dlg-b{padding:14px 18px;max-height:70vh;overflow:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:10px 0}
+  .grid div small{display:block;color:var(--suave);font-size:11px}
+  .form{border-top:1px dashed var(--borde);margin-top:12px;padding-top:12px;display:grid;gap:8px}
+  .msg{font-size:12px;padding:6px 8px;border-radius:6px;margin-top:6px}
+  .msg.err{background:var(--ext-f);color:var(--ext)} .msg.ok{background:var(--ok-f);color:var(--ok)}
+  .dos{display:grid;grid-template-columns:1fr 2fr;gap:16px}
+  @media(max-width:800px){.dos{grid-template-columns:1fr}.desc{display:none}}
+  footer{color:var(--suave);font-size:11px;padding:10px 20px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CPM 27-28 · HGR Reynosa</h1>
+    <div class="sub" id="subt">HOSPITAL GENERAL REYNOSA DR. JOSÉ MARÍA CANTÚ GARZA · TSIMB001260</div>
+  </div>
+  <div class="sesion">
+    <span id="quien"></span>
+    <button class="btn" id="entrarBtn" onclick="pedirClave()">Modo director</button>
+    <button class="btn" id="salir" hidden onclick="salir()">Salir del modo director</button>
+  </div>
+</header>
+<div class="aviso">Réplica interna de consulta del HGR Reynosa. No es la plataforma oficial de IMSS-Bienestar. Las correcciones oficiales se envían a <b id="correoCorr">corrige.cpm@imssbienestar.gob.mx</b> con visto bueno de la Dirección.</div>
+
+<nav id="nav">
+  <button data-v="cpm" class="activo">Mi CPM 27-28</button>
+  <button data-v="esp">Especialidades</button>
+  <button data-v="sol">Solicitudes de corrección <span id="nPend"></span></button>
+  <button data-v="bit">Bitácora de cambios</button>
+</nav>
+
+<main>
+  <section class="panel" id="v-cpm">
+    <div class="kpis" id="kpis"></div>
+    <div class="filtros">
+      <label>Grupo de insumo<select id="fGrupo"></select></label>
+      <label>Programa<select id="fProg"></select></label>
+      <label>Criticidad<select id="fCrit"></select></label>
+      <label>Cambios<select id="fMod"><option value="">Todas</option><option value="1">Solo modificadas</option></select></label>
+      <label>Buscar<input id="fBus" placeholder="Clave o insumo"></label>
+      <button class="btn" onclick="exportarCSV()">Descargar CSV</button>
+    </div>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Insumo</th><th>Grupo de insumo</th><th class="num">CPM 27-28</th><th>Programa</th><th></th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="pag" id="pag"></div>
+  </section>
+
+  <section class="panel" id="v-esp" hidden></section>
+  <section class="panel" id="v-sol" hidden></section>
+  <section class="panel" id="v-bit" hidden></section>
+</main>
+
+<dialog id="dlg"><div class="dlg-h"><div id="dlgT"></div><button class="btn" onclick="dlg.close()">Cerrar</button></div><div class="dlg-b" id="dlgB"></div></dialog>
+
+<footer id="pie"></footer>
+
+<script>
+/* ======== CONFIGURACIÓN: llenar después de publicar el Apps Script ======== */
+const API_URL   = 'https://script.google.com/macros/s/AKfycbzAS4dShMJ0iKYpmS66cprpTi_dx2rCeGI9lQkR2M_W9rf7sUQJr73Cuut-AIGbVNiLIA/exec';   // URL de la implementación web del Apps Script (termina en /exec)
+/* ========================================================================== */
+
+const POR_PAG = 100;
+const ORD_CRIT = {Extrema:0, Alta:1, Media:2, Baja:3};
+let D = null, llave = null, pag = 1;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number(String(v ?? '').replace(/,/g,'')) || 0;
+const fmt = v => num(v).toLocaleString('es-MX');
+const dlg = $('dlg');
+
+/* ---------- Datos ---------- */
+async function cargar(){
+  if(!API_URL){ D = demo(); pintarTodo(); $('pie').textContent = 'Vista previa con datos de ejemplo: falta configurar API_URL.'; return; }
+  try{
+    const r = await fetch(API_URL, {cache:'no-store'});
+    D = await r.json();
+    if(!D.ok) throw D.error;
+    pintarTodo();
+    $('pie').textContent = 'Datos actualizados: ' + D.generado + ' · Fuente: ' + (D.resumen.fuente||'') + ' · Archivo: ' + (D.resumen.archivo_fuente||'');
+  }catch(e){ $('tb').innerHTML = '<tr><td colspan="5" class="vacio">No se pudieron cargar los datos: '+esc(e)+'</td></tr>'; }
+}
+async function enviar(cuerpo){
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({llave}, cuerpo))});
+  const j = await r.json();
+  if(!j.ok) throw j.error;
+  return j;
+}
+
+/* ---------- Modo director (clave secreta, solo en memoria) ---------- */
+const esDir = () => !!llave;
+function pedirClave(){
+  $('dlgT').innerHTML = '<b>Modo director</b>';
+  $('dlgB').innerHTML = `<div class="form" style="border:0;margin:0;padding:0">
+    <label class="desc">Clave del director<input id="cl" type="password" autocomplete="off"></label>
+    <div><button class="btn prim" id="clBtn" onclick="entrar()">Entrar</button></div><div id="clMsg"></div></div>`;
+  dlg.showModal(); $('cl').focus();
+  $('cl').addEventListener('keydown', e=>{ if(e.key==='Enter') entrar(); });
+}
+async function entrar(){
+  const v = $('cl').value; if(!v) return; $('clBtn').disabled = true;
+  try{ await enviar({accion:'entrar', llave:v}); llave = v; dlg.close(); pintarTodo(); }
+  catch(e){ $('clMsg').innerHTML = '<div class="msg err">'+esc(e)+'</div>'; $('clBtn').disabled = false; }
+}
+function pintarSesion(){
+  $('entrarBtn').hidden = esDir(); $('salir').hidden = !esDir();
+  $('quien').innerHTML = esDir() ? '<span class="rol dir">Director · puede modificar</span>' : '<span class="rol lec">Consulta · puede proponer correcciones</span>';
+}
+function salir(){ llave = null; pintarTodo(); }
+
+/* ---------- Vista CPM ---------- */
+function opciones(sel, valores, etiqueta){
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">'+etiqueta+'</option>' + [...new Set(valores)].filter(Boolean).sort().map(v=>'<option>'+esc(v)+'</option>').join('');
+  sel.value = actual;
+}
+function filtrados(){
+  const g=$('fGrupo').value, p=$('fProg').value, c=$('fCrit').value, m=$('fMod').value, b=$('fBus').value.trim().toLowerCase();
+  return D.cpm.filter(r =>
+    (!g || r.grupo_insumo===g) && (!p || (r.programa||'programa vacío')===p) && (!c || (r.criticidad||'Sin criticidad')===c) &&
+    (!m || modificada(r)) &&
+    (!b || (r.clave+' '+r.insumo+' '+r.descripcion).toLowerCase().includes(b))
+  ).sort((a,z)=> (ORD_CRIT[a.criticidad]??9)-(ORD_CRIT[z.criticidad]??9) || num(z.cpm_vigente)-num(a.cpm_vigente));
+}
+const modificada = r => !!r.modificado_en;
+function chip(c){ c = c || 'Sin criticidad'; return '<span class="chip '+(ORD_CRIT[c]!==undefined && c in {Extrema:1,Alta:1}?'c-'+c:'c-otro')+'">'+esc(c)+'</span>'; }
+
+function pintarCPM(){
+  const rows = D.cpm;
+  const cuenta = k => rows.filter(r=>(r.criticidad||'Sin criticidad')===k).length;
+  $('kpis').innerHTML = `<span><b>${fmt(rows.length)}</b> claves en el CPM</span>
+    <span>CPM 27-28 <b>${fmt(rows.reduce((s,r)=>s+num(r.cpm_vigente),0))}</b></span>
+    <span><b>${cuenta('Extrema')}</b> Extrema</span><span><b>${cuenta('Alta')}</b> Alta</span>
+    <span><b>${cuenta('Sin criticidad')}</b> Sin criticidad</span>
+    <span><b>${rows.filter(r=>r.programa && r.programa!=='programa vacío').length}</b> con programa</span>
+    <span><b>${rows.filter(modificada).length}</b> modificadas en la réplica</span>`;
+  opciones($('fGrupo'), rows.map(r=>r.grupo_insumo), 'Todos');
+  opciones($('fProg'), rows.map(r=>r.programa||'programa vacío'), 'Todos');
+  opciones($('fCrit'), rows.map(r=>r.criticidad||'Sin criticidad'), 'Todas');
+  const f = filtrados(), tot = Math.max(1, Math.ceil(f.length/POR_PAG));
+  pag = Math.min(pag, tot);
+  $('tb').innerHTML = f.slice((pag-1)*POR_PAG, pag*POR_PAG).map(r => `<tr>
+    <td>${chip(r.criticidad)} <b>${esc(r.insumo)}</b> <span class="clave">${esc(r.clave)} · ${esc(r.unidad_medida)}</span>
+      <div class="desc">${esc(r.descripcion)}</div>${r.observacion?'<div class="desc"><b>Observación:</b> '+esc(r.observacion)+'</div>':''}</td>
+    <td>${esc(r.grupo_insumo)}</td>
+    <td class="num"><b>${fmt(r.cpm_vigente)}</b>${num(r.cpm_vigente)!==num(r.cpm_original)?'<span class="tachado">'+fmt(r.cpm_original)+' original</span>':''}
+      ${modificada(r)?'<div class="modif">modificada</div>':''}</td>
+    <td><i>${esc(r.programa||'programa vacío')}</i></td>
+    <td><button class="btn" onclick="detalle('${esc(r.clave)}')">Detalle</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="vacio">Sin claves con esos filtros.</td></tr>';
+  $('pag').innerHTML = `${fmt(f.length)} claves · página ${pag} de ${tot}
+    <button class="btn" ${pag<=1?'disabled':''} onclick="pag--;pintarCPM()">Anterior</button>
+    <button class="btn" ${pag>=tot?'disabled':''} onclick="pag++;pintarCPM()">Siguiente</button>`;
+}
+
+/* ---------- Detalle, propuesta y edición ---------- */
+const CAMPOS = {cpm_vigente:'CPM 27-28 (mensual)', programa:'Programa', criticidad:'Criticidad', observacion:'Observación'};
+function detalle(clave){
+  const r = D.cpm.find(x=>x.clave===clave); if(!r) return;
+  const hist = (D.bitacora||[]).filter(b=>b.clave===clave);
+  $('dlgT').innerHTML = `<b>${esc(r.insumo)}</b><div class="clave">${esc(r.clave)} · ${esc(r.unidad_medida)}</div>`;
+  let h = `<div class="desc" style="max-width:none">${esc(r.descripcion)}</div>
+  <div class="grid">
+    <div><small>CPM 27-28 vigente</small><b>${fmt(r.cpm_vigente)}</b></div>
+    <div><small>CPM original (plataforma)</small>${fmt(r.cpm_original)}</div>
+    <div><small>Criticidad</small>${chip(r.criticidad)}</div>
+    <div><small>Grupo de insumo</small>${esc(r.grupo_insumo)}</div>
+    <div><small>Programa</small><i>${esc(r.programa||'programa vacío')}</i></div>
+    <div><small>Tipo de unidad</small>${esc(r.tipo_unidad)}</div>
+    <div><small>Fecha de cambio (fuente)</small>${esc(r.fecha_cambio)}</div>
+    <div><small>Última modificación</small>${r.modificado_en?esc(r.modificado_en)+' · '+esc(r.modificado_por):'—'}</div>
+  </div>
+  ${r.observacion?'<p><b>Observación:</b> '+esc(r.observacion)+'</p>':''}`;
+  if(hist.length) h += '<p><b>Historial</b></p><table><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Campo</th><th>Antes</th><th>Después</th></tr>' +
+    hist.map(b=>`<tr><td>${esc(b.fecha)}</td><td>${esc(b.usuario)}</td><td>${esc(b.accion)}</td><td>${esc(CAMPOS[b.campo]||b.campo)}</td><td>${esc(b.antes)}</td><td>${esc(b.despues)}</td></tr>`).join('') + '</table>';
+
+  h += `<div class="form">
+    <b>${esDir()?'Modificar esta clave':'Proponer una corrección al director'}</b>
+    ${esDir()?'':'<label class="desc">Su nombre y servicio<input id="eNom" maxlength="80" placeholder="Ej.: Dra. Pérez, Medicina Interna"></label>'}
+    <label class="desc">Campo <select id="eCampo" onchange="campoCambia('${esc(clave)}')">${Object.entries(CAMPOS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+    <span id="eValor"></span>
+    ${esDir()?'':'<label class="desc">Justificación<textarea id="eJust" rows="3" placeholder="Ej.: consumo real de quirófano en 2026, número de cirugías programadas…"></textarea></label>'}
+    <div><button class="btn prim" id="eBtn" onclick="guardar('${esc(clave)}')">${esDir()?'Guardar cambio':'Enviar solicitud'}</button></div>
+    <div id="eMsg"></div></div>`;
+  $('dlgB').innerHTML = h; dlg.showModal();
+  campoCambia(clave);
+}
+function campoCambia(clave){
+  const r = D.cpm.find(x=>x.clave===clave), c = $('eCampo').value, v = r[c] ?? '';
+  $('eValor').innerHTML = '<label class="desc">Nuevo valor ' + (
+    c==='cpm_vigente' ? `<input id="eVal" type="number" min="0" step="1" value="${esc(num(v))}">` :
+    c==='criticidad' ? `<select id="eVal">${(D.criticidades||[]).map(o=>`<option ${o===(v||'Sin criticidad')?'selected':''}>${esc(o)}</option>`).join('')}</select>` :
+    c==='observacion' ? `<textarea id="eVal" rows="3" maxlength="500">${esc(v)}</textarea>` :
+    `<input id="eVal" value="${esc(v)}" maxlength="120">`) + '</label>';
+}
+async function guardar(clave){
+  const campo = $('eCampo').value, valor = $('eVal').value, btn = $('eBtn');
+  btn.disabled = true; $('eMsg').innerHTML = '';
+  try{
+    if(esDir()){
+      if(!confirm('¿Guardar el cambio en "' + CAMPOS[campo] + '" de la clave ' + clave + '? Quedará registrado en la bitácora.')) { btn.disabled=false; return; }
+      await enviar({accion:'editar', clave, campo, valor});
+    } else {
+      await enviar({accion:'proponer', clave, campo, valor, justificacion: $('eJust').value, nombre: $('eNom').value});
+    }
+    $('eMsg').innerHTML = '<div class="msg ok">'+(esDir()?'Cambio guardado.':'Solicitud enviada al director.')+'</div>';
+    await cargar(); setTimeout(()=>{ dlg.close(); }, 900);
+  }catch(e){ $('eMsg').innerHTML = '<div class="msg err">'+esc(e)+'</div>'; btn.disabled = false; }
+}
+
+/* ---------- Especialidades ---------- */
+function pintarEsp(){
+  const e = D.especialidades||[], tr = e.filter(x=>/troncal/i.test(x.tipo)), de = e.filter(x=>!/troncal/i.test(x.tipo)), R = D.resumen||{};
+  $('v-esp').innerHTML = `<div class="kpis"><span><b>${tr.filter(x=>/s[ií]/i.test(x.en_unidad)).length} de ${tr.length}</b> especialidades troncales</span>
+    <span><b>${de.length}</b> demás especialidades</span><span>Camas censables <b>${esc(R.camas_censables||'—')}</b></span>
+    <span>Camas no censables <b>${esc(R.camas_no_censables||'—')}</b></span><span>Carga del ${esc(R.fecha_carga||'—')}</span></div>
+    <div class="dos"><div><b>Especialidades troncales</b><table><tr><th>Especialidad</th><th>En la unidad</th></tr>
+    ${tr.map(x=>`<tr><td>${esc(x.especialidad)}</td><td>${esc(x.en_unidad)}</td></tr>`).join('')}</table></div>
+    <div><b>Demás especialidades</b><table><tr><th>Especialidad</th></tr>${de.map(x=>`<tr><td>${esc(x.especialidad)}</td></tr>`).join('')}</table></div></div>`;
+}
+
+/* ---------- Solicitudes ---------- */
+function pintarSol(){
+  const s = D.solicitudes||[], pend = s.filter(x=>x.estado==='Pendiente').length;
+  $('nPend').textContent = pend ? '('+pend+')' : '';
+  $('v-sol').innerHTML = `<p class="desc" style="max-width:none">Cualquier compañero puede proponer una corrección desde el Detalle de la clave, escribiendo su nombre y una justificación. Solo el director la aprueba o rechaza; al aprobarla, el cambio se aplica y queda en la bitácora.</p>
+  <div style="overflow:auto"><table><tr><th>Folio</th><th>Fecha</th><th>Solicitante</th><th>Clave</th><th>Campo</th><th>Actual</th><th>Propuesto</th><th>Justificación</th><th>Estado</th><th></th></tr>
+  ${s.map(x=>`<tr><td class="clave">${esc(x.id)}</td><td>${esc(x.fecha)}</td><td>${esc(x.solicitante)}</td><td class="clave">${esc(x.clave)}</td>
+    <td>${esc(CAMPOS[x.campo]||x.campo)}</td><td>${esc(x.valor_actual)}</td><td><b>${esc(x.valor_propuesto)}</b></td><td class="desc">${esc(x.justificacion)}</td>
+    <td>${esc(x.estado)}${x.resuelto_por?'<div class="desc">'+esc(x.resuelto_por)+' · '+esc(x.resuelto_en)+(x.comentario_director?'<br>'+esc(x.comentario_director):'')+'</div>':''}</td>
+    <td>${esDir() && x.estado==='Pendiente' ? `<button class="btn prim" onclick="resolver('${esc(x.id)}','Aprobada')">Aprobar</button> <button class="btn" onclick="resolver('${esc(x.id)}','Rechazada')">Rechazar</button>`:''}</td></tr>`).join('')
+  || '<tr><td colspan="10" class="vacio">No hay solicitudes.</td></tr>'}</table></div>`;
+}
+async function resolver(id, decision){
+  const comentario = prompt((decision==='Aprobada'?'Aprobar':'Rechazar')+' la solicitud '+id+'. Comentario (opcional):', '');
+  if(comentario===null) return;
+  try{ await enviar({accion:'resolver', id, decision, comentario}); await cargar(); }
+  catch(e){ alert(e); }
+}
+
+/* ---------- Bitácora ---------- */
+function pintarBit(){
+  const b = D.bitacora||[];
+  $('v-bit').innerHTML = `<p class="desc" style="max-width:none">Últimos 300 movimientos. Cada cambio guarda quién lo hizo, cuándo y el valor anterior.</p>
+  <div style="overflow:auto"><table><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Clave</th><th>Campo</th><th>Antes</th><th>Después</th></tr>
+  ${b.map(x=>`<tr><td>${esc(x.fecha)}</td><td>${esc(x.usuario)}</td><td>${esc(x.accion)}</td><td class="clave">${esc(x.clave)}</td><td>${esc(CAMPOS[x.campo]||x.campo)}</td><td>${esc(x.antes)}</td><td>${esc(x.despues)}</td></tr>`).join('')
+  || '<tr><td colspan="7" class="vacio">Sin movimientos todavía.</td></tr>'}</table></div>`;
+}
+
+/* ---------- Exportar ---------- */
+function exportarCSV(){
+  const cols = ['clave','insumo','descripcion','unidad_medida','grupo_insumo','criticidad','programa','cpm_original','cpm_vigente','observacion','modificado_en'];
+  const csv = '\ufeff' + [cols.join(',')].concat(filtrados().map(r=>cols.map(c=>'"'+String(r[c]??'').replace(/"/g,'""')+'"').join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'CPM_27-28_HGR_Reynosa_' + new Date().toISOString().slice(0,10) + '.csv'; a.click();
+}
+
+/* ---------- General ---------- */
+function pintarTodo(){
+  if(!D) return;
+  if(D.resumen?.correo_correcciones) $('correoCorr').textContent = D.resumen.correo_correcciones;
+  pintarSesion(); pintarCPM(); pintarEsp(); pintarSol(); pintarBit();
+}
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('activo', x===b));
+  ['cpm','esp','sol','bit'].forEach(v => $('v-'+v).hidden = v!==b.dataset.v);
+});
+['fGrupo','fProg','fCrit','fMod'].forEach(id => $(id).addEventListener('change', ()=>{pag=1;pintarCPM();}));
+$('fBus').addEventListener('input', ()=>{pag=1;pintarCPM();});
+
+function demo(){
+  const f = (clave,insumo,descripcion,unidad,grupo,crit,cpm) => ({clave,insumo,descripcion,unidad_medida:unidad,grupo_insumo:grupo,criticidad:crit,programa:'programa vacío',cpm_original:cpm,cpm_vigente:cpm,observacion:'',tipo_unidad:'Hospital general / materno',fecha_cambio:'2026-08',modificado_por:'',modificado_en:''});
+  return {ok:true, criticidades:['Extrema','Alta','Media','Baja','Sin criticidad'],
+    resumen:{camas_censables:'124',camas_no_censables:'31',fecha_carga:'30/11/2026',fuente:'Vista previa'},
+    cpm:[
+      f('060.130.0015','BOTAS','Bota quirúrgica de tela no tejida 100% de polipropileno, tipo SMS. Desechable. Par.','Par','Material de curación','Extrema','3909'),
+      f('010.000.3616.00','SOLUCIÓN HARTMANN','Solución inyectable. Envase con 1000 mL.','Envase con 1000 mL','Medicamento','Extrema','3000'),
+      f('060.456.0318','GUANTES','Para cirugía. De látex natural, estériles y desechables. Tallas: 7 Par.','Par','Material de curación','Extrema','2500'),
+      f('060.456.0334','GUANTES','Para cirugía. De látex natural, estériles y desechables. Tallas: 7 1/2 Par.','Par','Material de curación','Extrema','2500'),
+      f('010.000.1937.00','CEFTRIAXONA (Vigilancia)','Solución inyectable. Ceftriaxona 1 g. Envase con un frasco ámpula y 10 mL de diluyente.','Envase con un frasco ámpula y 10 mL de diluyente','Medicamento','Extrema','2000')],
+    especialidades:[{tipo:'Troncal',especialidad:'Cirugía General',en_unidad:'Sí'},{tipo:'Troncal',especialidad:'Ginecología y Obstetricia',en_unidad:'Sí'},{tipo:'Troncal',especialidad:'Medicina Interna',en_unidad:'Sí'},{tipo:'Troncal',especialidad:'Pediatría',en_unidad:'Sí'},{tipo:'Demás',especialidad:'Anestesiología',en_unidad:'Sí'}],
+    solicitudes:[], bitacora:[], generado:'vista previa'};
+}
+
+cargar();
+</script>
+</body>
+</html>
