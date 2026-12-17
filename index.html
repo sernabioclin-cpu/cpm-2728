@@ -72,7 +72,6 @@
     <button class="btn" id="salir" hidden onclick="salir()">Salir del modo director</button>
   </div>
 </header>
-<div class="aviso">Réplica interna de consulta del HGR Reynosa. No es la plataforma oficial de IMSS-Bienestar. Las correcciones oficiales se envían a <b id="correoCorr">corrige.cpm@imssbienestar.gob.mx</b> con visto bueno de la Dirección.</div>
 
 <nav id="nav">
   <button data-v="cpm" class="activo">Mi CPM 27-28</button>
@@ -313,7 +312,6 @@ function exportarCSV(){
 /* ---------- General ---------- */
 function pintarTodo(){
   if(!D) return;
-  if(D.resumen?.correo_correcciones) $('correoCorr').textContent = D.resumen.correo_correcciones;
   pintarSesion(); pintarCPM(); pintarEsp(); pintarSol(); pintarBit();
 }
 $('nav').addEventListener('click', e => {
